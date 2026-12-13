@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
@@ -18,15 +19,17 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   markdown: {
-    rehypePlugins: [
-      [
-        rehypeShiki,
-        {
-          inline: 'tailing-curly-colon',
-          theme: 'one-dark-pro',
-        },
+    processor: unified({
+      rehypePlugins: [
+        [
+          rehypeShiki,
+          {
+            inline: 'tailing-curly-colon',
+            theme: 'one-dark-pro',
+          },
+        ],
       ],
-    ],
+    }),
     shikiConfig: {
       theme: 'gruvbox-dark-hard',
     },

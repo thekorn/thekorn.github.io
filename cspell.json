@@ -37,7 +37,8 @@
     "Xiaolai",
     "Segoe",
     "linecap",
-    "dasharray"
+    "dasharray",
+    "highp"
   ],
   "ignorePaths": [
     "node_modules/**",

@@ -1,0 +1,62 @@
+---
+title: 'Play Mini Fever in Your Browser'
+description: 'Build a railway in your browser, then take a look behind the Start Game button.'
+pubDate: '2026-12-16T09:00:00+01:00'
+icon: 'Gamepad2'
+draft: true
+---
+
+At the end of [my last post about Mini Fever](/blog/mini-fever/) I asked you to set up Nix, enter a development shell and compile a game. That's quite a bit of work to find out whether you like watching little trains go back and forth.
+
+This time you just need a link.
+
+**[Play Mini Fever in your browser](/play/mini-fever/index.html)**
+
+[![Mini Fever's title screen, with a train crossing the bay at night. Click to play.](/images/mini-fever-web.webp)](/play/mini-fever/index.html)
+
+Use a desktop browser with WebAssembly and WebGL 2, a mouse and a keyboard. The web build is still experimental. It runs locally in the tab, there's no music yet, and **reloading loses your railway**.
+
+## Can You Deliver One Crate?
+
+Last time I took passengers from Pine End to Millbank. This time let's take the scenic route via a mine and a factory.
+
+Click **Start Game** and hit **Space** to pause. Find Pine End (the circle) and drag from there to Ridge Mine. Now drag from the mine to Bay Factory, then from the factory to Millbank (the square). Three drags, one line. Hit **Space** again.
+
+Watch the little wagon next to the train. A worker gets off at the mine. Three seconds later there's an amber diamond waiting to be picked up. That's one unit of ore. At the factory, a worker needs five seconds to turn it into a crate. Deliver that crate to town and you earn 100.
+
+![Two crates delivered to Millbank. Six passengers are on board at Bay Factory, where the next crate needs four more seconds.](/images/mini-fever-freight.webp)
+
+I got two crates to Millbank. Now look at Bay Factory. The next crate needs another four seconds, all six seats on the train are taken and the queue at Millbank is full. Would you wait?
+
+I pressed **F**. You can see “ready only” in the footer. The train picks up whatever's there and leaves. Press **F** again and it'll wait for a shift that's already underway if there's nothing ready to load.
+
+## The Button You Can't See
+
+There's a small detail on the title screen that I particularly like. Look for the big green **Start Game** button in the [HTML source](https://github.com/thekorn/mini-fever/blob/main/web/index.html) and you'll find this:
+
+```html
+<button hidden aria-label="Start Game"></button>
+```
+
+No text. No arrow. And it's hidden.
+
+Zig draws the button, including the lettering, right into the scene alongside the train and the bridge. That works nicely on the desktop. In a browser, though, try tabbing to a bunch of triangles.
+
+So there's a real HTML button as well. Once the game loads, JavaScript makes it visible, but leaves its background transparent. Each time you resize the window, [the Zig code](https://github.com/thekorn/mini-fever/blob/main/src/web.zig) tells JavaScript exactly where to put it and how big it should be, in CSS pixels.
+
+Try pressing **Tab** on the title screen. The white outline comes from the browser. Everything inside it comes from Zig. **Enter** starts the game.
+
+## Three Files
+
+The entire web build fits in a directory I can copy straight into this Astro site. Running `zig build web` in the [Mini Fever repository](https://github.com/thekorn/mini-fever) gives me:
+
+```text
+zig-out/web/
+  index.html
+  game.js
+  mini-fever.wasm
+```
+
+The HTML gives me a canvas and that empty button. [JavaScript](https://github.com/thekorn/mini-fever/blob/main/web/game.js) handles browser events and sends triangles to WebGL 2. The WebAssembly module runs the same Zig simulation as the desktop game, right down to those five seconds you spend waiting for a crate.
+
+[Give it a go](/play/mini-fever/index.html). I'm curious: do you wait for the freight or leave it for the next train?

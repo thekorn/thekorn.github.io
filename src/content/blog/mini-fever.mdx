@@ -1,0 +1,96 @@
+---
+title: 'Mini Fever: A Railway Game in Zig'
+description: 'How a track gets from a mouse drag to the screen, and why I have to move a train to keep it in place.'
+pubDate: '2026-12-13 19:00:00'
+icon: 'TrainFront'
+draft: false
+---
+
+Pause a railway game while a train is between two towns. Add a station at the beginning of the line. How far did the train travel?
+
+Zero, obviously. And yet, in [Mini Fever](https://github.com/thekorn/mini-fever), I have to change the train's distance along the track to keep it from jumping across the map.
+
+Mini Fever is a small railway game I'm building in Zig. Take the transport networks from Transport Fever, draw them a bit like Mini Metro, and you get an idea of what I'm after. Each new game generates a region with twelve towns, a mine and a factory. Here's a small corner of one of those maps:
+
+![A train carrying two circles approaches Pine End. Three squares are waiting there for the trip back to Millbank.](/images/mini-fever-passengers.png)
+
+Those three little squares above Pine End are passengers. They want to go to a square station, in this case Millbank. The two circles on the train are almost home. Each one earns you 25 when it gets off and adds a point of light to Pine End. As the town gets brighter, it sends more passengers your way.
+
+You can also take workers to a mine, haul ore to a factory and deliver the finished goods to a town. For now, let's stick with those two stations.
+
+## How Much Does a Drag Cost?
+
+Start a [new game](https://github.com/thekorn/mini-fever/blob/main/docs/getting-started.md), hit Space to pause and drag from Pine End to Millbank. Keep the mouse button down. You can already see the track and the price, but you still have all 2,000 of your starting budget.
+
+The desktop app and the browser each have a bit of code I call the **host**. It keeps track of the camera, which station you pressed on and where the pointer is now. To figure out which station you're hovering over, it first has to undo the pan and zoom. Otherwise, zooming in on Millbank would make it surprisingly hard to click on Millbank.
+
+The [scene](https://github.com/thekorn/mini-fever/blob/main/src/scene.zig) draws a preview using `Route.octilinear`. The track runs horizontally, vertically or diagonally at 45 degrees. The simulation uses the same function to work out the price. You pay for the length of track **along the bends**, rounded up, plus 500 for the first train.
+
+Let go over empty land and the preview disappears. Let go over Millbank and the host calls `World.connect`. If you can afford it, you now own a railway. The train sits at Pine End until you unpause.
+
+## One Board, Two Renderers
+
+How did a train appear while the game was paused? Here's the relevant line from the [desktop loop](https://github.com/thekorn/mini-fever/blob/main/src/main.zig):
+
+```zig
+if (!game.paused)
+    game.world.update(dt_s);
+```
+
+That's all I skip. The host has already handled input by this point and still draws the next frame. `World.update` is where the trains move, passengers turn up and the factory gets on with making crates.
+
+![GLFW on desktop and JavaScript with WebAssembly in the browser feed input and time to the same Zig World and Scene. Vulkan and WebGL 2 draw the resulting triangles.](/images/mini-fever-engine.svg)
+
+The bit I like about this setup is how little the renderer needs to know about railways. `Scene.drawWorld` takes a `*const World`, so it can read the balance but can't spend any money. It turns the map, the train, the passengers and even the letters in “Millbank” into triangles. Here's the entire [vertex format](https://github.com/thekorn/mini-fever/blob/main/src/board.zig):
+
+```zig
+pub const Vertex = extern struct {
+    pos: [3]f32,
+    color: [4]f32,
+};
+```
+
+Three floats for position, four for color. On the desktop I hand the populated part of the buffer to Vulkan. In the experimental browser build, [a few lines of JavaScript](https://github.com/thekorn/mini-fever/blob/main/web/game.js) read those same 28 bytes per vertex from WebAssembly memory and pass them to WebGL 2.
+
+There's still some duplication. If I add a keyboard shortcut, I have to wire it up twice. But I can test what happens to the train with `zig build test` without opening a window.
+
+## Moving a Train to Keep It Still
+
+Hit Space to let the train leave Pine End, then pause it on the way to Millbank. Let's say it's 80 units from Pine End. Internally, that's `dist = 80`. I can look up the point 80 units along the route to draw it, regardless of how many bends there are.
+
+Extending the line at Millbank is easy. The first 80 units of track are exactly where I left them. Now try dragging from **Pine End** to Highmoor instead.
+
+![Before the extension the train is 80 units from Pine End. Adding 120 units of track before Pine End puts the same train 200 units from the new start at Highmoor.](/images/mini-fever-distance.svg)
+
+If the new section is 120 units long, distance 80 now puts the train somewhere between Highmoor and Pine End. It would jump backwards, past a station, while the game is paused.
+
+Here's how [`World.connect`](https://github.com/thekorn/mini-fever/blob/main/src/sim.zig) handles that after rebuilding the line:
+
+```zig
+const shift =
+    line.route.totalLength() - old_len;
+for (s.trains[0..s.train_count]) |*t| {
+    t.stop += 1;
+    t.dist += shift;
+    t.from += shift;
+}
+```
+
+Millbank is now the third stop, so its index goes up by one. The train is 200 units from the new start. The easy line to miss is the last one.
+
+`from` is where the train started its current trip. On the next tick, the simulation calculates the train's position again using that starting point, the target platform and how much time has passed. Fix only `dist` and everything looks perfect right up until you hit Space.
+
+## Try It Out
+
+With [Nix and devenv set up](https://github.com/thekorn/mini-fever/blob/main/docs/development.md), run this from the [Mini Fever repository](https://github.com/thekorn/mini-fever):
+
+```sh
+devenv shell
+zig build run
+```
+
+If you want to play with the drawing code on Linux or macOS, try `./tools/live.sh` in that shell instead. Pause a train and change the track color in `src/scene.zig`. The host swaps in the new drawing code between frames and keeps your map, camera, budget and trains. If the build fails, the previous scene keeps running.
+
+That's particularly handy for tweaking the glow around a busy station. Getting a station that busy in the first place takes a while.
+
+The [architecture overview](https://github.com/thekorn/mini-fever/blob/main/docs/architecture.md) also covers the music, live debugging and hot reload. If you'd rather skip the Vulkan setup, there's an [experimental browser build](https://github.com/thekorn/mini-fever/blob/main/docs/browser.md) you can run locally.

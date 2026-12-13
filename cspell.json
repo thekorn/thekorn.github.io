@@ -25,7 +25,19 @@
     "ghostty",
     "solidjs",
     "nvim",
-    "fontsource"
+    "fontsource",
+    "Millbank",
+    "Highmoor",
+    "GLFW",
+    "octilinear",
+    "devenv",
+    "Excalidraw",
+    "Excalifont",
+    "Cascadia",
+    "Xiaolai",
+    "Segoe",
+    "linecap",
+    "dasharray"
   ],
   "ignorePaths": [
     "node_modules/**",

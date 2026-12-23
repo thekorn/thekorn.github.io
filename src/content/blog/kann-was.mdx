@@ -1,14 +1,16 @@
 ---
-title: 'Meet kann-was'
-description: 'A first look at the design tool I’m building in Zig. Draw on a canvas, save as plain text and review the changes in Git.'
+title: 'Meet kann-was: An AI-First Alternative to Figma'
+description: 'Work on a design with your coding agent and keep it in Git alongside the code that implements it.'
 pubDate: '2026-12-23T21:34:00+01:00'
 icon: 'Pencil'
 draft: false
 ---
 
-What does `git diff` look like when you make the sun a little bigger?
+When I switch Git branches, I want the design to come with me. And I want to work on it with the same AI agent that helps me write the code.
 
-I'm building [kann-was](https://github.com/thekorn/kann-was), a design tool written in Zig. You can draw on the canvas or ask AI to make a change, like “Make the sun amber and bigger.”
+That's why I'm building [kann-was](https://github.com/thekorn/kann-was), an AI-first alternative to Figma.
+
+Say I'm working on a sign-in form. With [MCP](https://github.com/thekorn/kann-was#letting-agents-work-on-a-design-mcp), my coding agent can read and edit the design I have open in kann-was. I can ask it to “Show me the form with an incorrect password error,” tweak the wording in the editor, then say “Now implement it” in the same conversation.
 
 <video
   controls
@@ -23,4 +25,4 @@ I'm building [kann-was](https://github.com/thekorn/kann-was), a design tool writ
   [Download the 20-second preview (MP4)](/videos/kann-was-coming-soon.mp4)
 </video>
 
-My favorite bit comes ten seconds in. The whole poster lives in a plain text file called `poster.kw`. In the diff, the sun goes from 320 to 400 pixels across. I can commit that change right from the editor.
+Every design is a plain text `.kw` file. I can keep `sign-in.kw` next to `sign-in.tsx`, review the diff and commit the design right from kann-was. Now the design and the code can go through the same pull request.

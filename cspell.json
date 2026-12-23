@@ -38,7 +38,8 @@
     "Segoe",
     "linecap",
     "dasharray",
-    "highp"
+    "highp",
+    "kann"
   ],
   "ignorePaths": [
     "node_modules/**",
